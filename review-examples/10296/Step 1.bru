@@ -1,0 +1,16 @@
+meta {
+  name: Step 1
+  type: http
+  seq: 1
+}
+
+get {
+  url: http://127.0.0.1:18761/ok
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  bru.runner.skipRequest();
+  bru.runner.setNextRequest('Step 3');
+}

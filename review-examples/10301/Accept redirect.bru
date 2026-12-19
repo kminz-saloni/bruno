@@ -1,0 +1,21 @@
+meta {
+  name: Accept redirect
+  type: http
+  seq: 1
+}
+
+get {
+  url: http://127.0.0.1:18761/ok
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const axios = require('axios');
+  const response = await axios.get('http://127.0.0.1:18761/redirect', {
+    maxRedirects: 0,
+    validateStatus: status => status === 302
+  });
+  if (response.status !== 302) throw new Error('Expected 302');
+  console.log('Accepted redirect', response.status);
+}
