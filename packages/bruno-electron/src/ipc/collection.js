@@ -27,6 +27,7 @@ const { postmanToBruno } = brunoConverters;
 const { cookiesStore } = require('../store/cookies');
 const { parseLargeRequestWithRedaction } = require('../utils/parse');
 const { getWsClient } = require('../ipc/network/ws-event-handlers');
+const { writeRequestFile } = require('../utils/save-request');
 const { hasSubDirectories } = require('../utils/filesystem');
 const { readCollectionForApiSpec } = require('../utils/collection-reader');
 const { exportCollectionYaml } = require('./collection-export');
@@ -178,6 +179,8 @@ const validatePathIsInsideCollection = (filePath) => {
   if (!collectionPath) {
     throw new Error(`Path: ${filePath} should be inside a collection`);
   }
+
+  return collectionPath;
 };
 
 const resolveEnvironmentFilePath = (collectionPathname, environmentName, format) => {
@@ -590,13 +593,13 @@ const registerRendererEventHandlers = (mainWindow, watcher) => {
         throw new Error(`path: ${pathname} does not exist`);
       }
 
-      validatePathIsInsideCollection(pathname);
+      const collectionPath = validatePathIsInsideCollection(pathname);
 
       // Sync example UIDs cache to maintain consistency when examples are added/deleted/reordered
       syncExampleUidsCache(pathname, request.examples);
 
       const content = await stringifyRequestViaWorker(request, { format });
-      await writeFile(pathname, content);
+      await writeRequestFile(pathname, content, collectionPath);
     } catch (error) {
       return Promise.reject(error);
     }
@@ -662,12 +665,12 @@ const registerRendererEventHandlers = (mainWindow, watcher) => {
           throw new Error(`path: ${pathname} does not exist`);
         }
 
-        validatePathIsInsideCollection(pathname);
+        const collectionPath = validatePathIsInsideCollection(pathname);
 
         syncExampleUidsCache(pathname, request.examples);
 
         const content = await stringifyRequestViaWorker(request, { format: r.format });
-        await writeFile(pathname, content);
+        await writeRequestFile(pathname, content, collectionPath);
       }
     } catch (error) {
       return Promise.reject(error);
@@ -676,13 +679,13 @@ const registerRendererEventHandlers = (mainWindow, watcher) => {
 
   ipcMain.handle('renderer:save-file', async (event, pathname, content) => {
     try {
-      validatePathIsInsideCollection(pathname);
+      const collectionPath = validatePathIsInsideCollection(pathname);
 
       if (!fs.existsSync(pathname)) {
         throw new Error(`path: ${pathname} does not exist`);
       }
 
-      await writeFile(pathname, content);
+      await writeRequestFile(pathname, content, collectionPath);
     } catch (error) {
       return Promise.reject(error);
     }
